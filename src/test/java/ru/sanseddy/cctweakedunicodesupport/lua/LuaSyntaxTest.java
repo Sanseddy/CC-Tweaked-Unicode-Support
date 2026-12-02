@@ -372,4 +372,121 @@ class LuaSyntaxTest {
         );
         LuaThread.run(new LuaThread(state, assertFunc), Constants.NIL);
     }
+
+    @Test
+    void chatPrintsUnicodeUsernameWithoutSlicingMidCharacter() throws Exception {
+        var biosPath = "/data/cc_tweaked_unicode_support/lua/bios.lua";
+        var chatPath = "/data/cc_tweaked_unicode_support/lua/rom/programs/rednet/chat.lua";
+        String bios, chatCode;
+        try (var stream = LuaSyntaxTest.class.getResourceAsStream(biosPath)) {
+            assertNotNull(stream);
+            bios = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        try (var stream = LuaSyntaxTest.class.getResourceAsStream(chatPath)) {
+            assertNotNull(stream);
+            chatCode = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        var start = bios.indexOf("-- [cc_tweaked_unicode_support] Character-aware string handling.");
+        var end = bios.indexOf("-- Inject a stub for the old bit library", start);
+        if (start < 0 || end < 0) throw new AssertionError("Could not locate the Unicode helper block");
+
+        var setupScript = bios.substring(start, end) + """
+            _G.arg = { [0] = "chat" }
+            _G.colours = { white = 1, yellow = 16 }
+            _G.colors = _G.colours
+            _G.written_chunks = {}
+            local function makeWindow()
+                local win = {}
+                function win.getSize() return 51, 19 end
+                function win.setCursorPos() end
+                function win.clearLine() end
+                function win.setTextColour() end
+                win.setTextColor = win.setTextColour
+                function win.write(s) table.insert(_G.written_chunks, s) end
+                function win.restoreCursor() end
+                function win.reposition() end
+                return win
+            end
+            local currentTerm = makeWindow()
+            _G.term = {
+                isColour = function() return true end,
+                getSize = function() return 51, 19 end,
+                current = function() return currentTerm end,
+                clear = function() end,
+                setTextColour = function(c) currentTerm.setTextColour(c) end,
+                setTextColor = function(c) currentTerm.setTextColour(c) end,
+                redirect = function(t) currentTerm = t end,
+                setCursorPos = function() end,
+                clearLine = function() end,
+                setCursorBlink = function() end,
+            }
+            _G.write = function(s) currentTerm.write(s) end
+            _G.print = function(s) if s then _G.write(s) end end
+            _G.printError = function(e) error(e) end
+            _G.window = { create = function() return makeWindow() end }
+            _G.peripheral = {
+                getNames = function() return { "left" } end,
+                getType = function() return "modem" end,
+            }
+            local receiveCount = 0
+            local sentUserID
+            _G.rednet = {
+                isOpen = function() return true end,
+                open = function() end,
+                close = function() end,
+                lookup = function() return 42 end,
+                send = function(_, msg)
+                    if type(msg) == "table" and msg.sType == "login" then
+                        sentUserID = msg.nUserID
+                    end
+                end,
+                receive = function()
+                    receiveCount = receiveCount + 1
+                    if receiveCount == 1 then
+                        return 42, { sType = "text", nUserID = sentUserID, sText = "<арбуз> привет" }
+                    end
+                    return 42, { sType = "kick", nUserID = sentUserID }
+                end,
+            }
+            _G.os = { startTimer = function() return 1 end, pullEvent = function() end }
+            _G.parallel = { waitForAny = function(_, fn2) fn2() end }
+            """;
+
+        var state = new LuaState();
+        CoreLibraries.standardGlobals(state);
+        var setupFunc = LoadState.load(
+            state, new ByteArrayInputStream(setupScript.getBytes(StandardCharsets.UTF_8)), "=chat-setup.lua", state.globals()
+        );
+        LuaThread.run(new LuaThread(state, setupFunc), Constants.NIL);
+
+        var chatFunc = LoadState.load(
+            state, new ByteArrayInputStream(chatCode.getBytes(StandardCharsets.UTF_8)), "=chat.lua", state.globals()
+        );
+        LuaThread.run(
+            new LuaThread(state, chatFunc),
+            org.squiddev.cobalt.ValueFactory.varargsOf(
+                org.squiddev.cobalt.LuaString.valueOf("join"),
+                org.squiddev.cobalt.LuaString.valueOf("room"),
+                org.squiddev.cobalt.LuaString.valueOf("арбуз")
+            )
+        );
+
+        var verifyScript = """
+            local found_nick, found_msg = false, false
+            for i = 1, #written_chunks do
+                if written_chunks[i] == "<арбуз>" then
+                    found_nick = true
+                    assert(written_chunks[i + 1] == " привет",
+                        "expected ' привет' after nickname, got '" .. tostring(written_chunks[i + 1]) .. "'")
+                    found_msg = true
+                end
+            end
+            assert(found_nick and found_msg, "expected chat message with Unicode nickname to be printed")
+            """;
+        var verifyFunc = LoadState.load(
+            state, new ByteArrayInputStream(verifyScript.getBytes(StandardCharsets.UTF_8)), "=chat-verify.lua", state.globals()
+        );
+        LuaThread.run(new LuaThread(state, verifyFunc), Constants.NIL);
+    }
 }

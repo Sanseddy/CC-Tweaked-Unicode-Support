@@ -88,7 +88,7 @@ configurations {
 }
 
 dependencies {
-    cobaltOriginal "cc.tweaked:cobalt:0.9.9"
+    cobaltOriginal "cc.tweaked:cobalt:0.9.10"
     cobaltPatchImplementation "org.ow2.asm:asm:9.7"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
@@ -101,7 +101,7 @@ tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
-def patchedCobaltJar = layout.buildDirectory.file('generated/cobalt/cobalt-0.9.10.jar')
+def patchedCobaltJar = layout.buildDirectory.file('generated/cobalt/cobalt-0.9.99.jar')
 def originalCobaltFiles = configurations.cobaltOriginal
 def isFab = isFabric
 def patchCobalt = tasks.register('patchCobalt', JavaExec) {
