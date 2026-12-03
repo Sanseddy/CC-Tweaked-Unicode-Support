@@ -4,6 +4,7 @@ bin
 .metadata
 .classpath
 .project
+.serena
 
 out
 *.ipr
