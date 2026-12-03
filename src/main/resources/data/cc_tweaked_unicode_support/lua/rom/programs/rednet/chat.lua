@@ -326,7 +326,7 @@ elseif sCommand == "join" then
                 term.setTextColour(highlightColour)
                 write(sUsernameBit)
                 term.setTextColour(textColour)
-                write(string.sub(sMessage, #sUsernameBit + 1))
+                write(string.sub(sMessage, unicode.byte_len(sUsernameBit) + 1))
             else
                 write(sMessage)
             end

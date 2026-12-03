@@ -33,7 +33,7 @@
   },
   "jars": [
     {
-      "file": "META-INF/jars/cobalt-0.9.10.jar"
+      "file": "META-INF/jars/cobalt-0.9.99.jar"
     }
   ]
 }

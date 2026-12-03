@@ -25,7 +25,7 @@ public final class PatchCobalt {
         {
           "schemaVersion": 1,
           "id": "cc_tweaked_cobalt",
-          "version": "0.9.10",
+          "version": "0.9.99",
           "name": "cobalt",
           "custom": {
             "fabric-loom:generated": true
