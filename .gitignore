@@ -1,29 +1,48 @@
+# Eclipse
 bin
 *.launch
 .settings
 .metadata
 .classpath
 .project
-.serena
+eclipse
 
+# IntelliJ IDEA
 out
 *.ipr
 *.iws
 *.iml
 .idea
 
+# VS Code (machine-specific: generated launch configs, local JDK paths)
+.vscode/
+
+# Gradle / build output
 build/
 !src/**/build/
 .gradle
+.kotlin/
+dist/
+repo
 
-eclipse
+# Stonecutter
+.stonecutter/
+
+# Minecraft runs
 run
 runs
 run-data
-
-repo
-
-dist/
-.stonecutter/
 **/logs/
 **/config/
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# AI tooling
+.serena
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
